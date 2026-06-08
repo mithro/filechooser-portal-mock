@@ -27,7 +27,7 @@ def test_help_runs_without_a_desktop_stack():
 def test_version_reports_package_version():
     result = _run("--version")
     assert result.returncode == 0
-    assert result.stdout.strip().endswith("0.1.0")
+    assert result.stdout.strip().endswith("0.1")
 
 
 def test_requires_an_answer_mode():

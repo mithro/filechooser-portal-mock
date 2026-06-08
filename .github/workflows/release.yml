@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes to PyPI when a version tag (e.g. v0.1.0) is pushed.
+# Publishes to PyPI when a version tag (e.g. v0.1) is pushed.
 #
 # Uses PyPI Trusted Publishing (OIDC) -- no API token is stored. Before the
 # first release, configure a Trusted Publisher on PyPI for this project:

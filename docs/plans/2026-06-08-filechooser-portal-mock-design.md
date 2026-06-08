@@ -1,7 +1,7 @@
 # Design: filechooser-portal-mock
 
 **Date:** 2026-06-08
-**Status:** Implemented (v0.1.0)
+**Status:** Implemented (v0.1)
 
 This records the design agreed during brainstorming, before implementation. It
 is the "why" behind the structure; see `docs/protocol.md` for protocol details.

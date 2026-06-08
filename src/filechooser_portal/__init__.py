@@ -17,7 +17,7 @@ desktop stack in the consumer's own process.
 """
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.1"
 
 from .constants import BUS_NAME, OBJECT_PATH
 from .responses import CANCELLED, ENDED, SUCCESS, Response, path_to_uri
