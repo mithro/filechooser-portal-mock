@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (headless)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # PyGObject/pydbus bind to system GLib. Use the distro packages rather
+      # than rebuilding them from source (ubuntu-latest lacks the newer
+      # girepository-2.0 dev headers). dbus provides dbus-daemon for the tests.
+      - name: Install system D-Bus / GLib stack
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            dbus python3-gi python3-pydbus gir1.2-glib-2.0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Create venv using the system PyGObject/pydbus
+        run: uv venv --system-site-packages --python python3
+
+      - name: Install the package and pytest
+        run: |
+          uv pip install --no-deps -e .
+          uv pip install pytest
+
+      # The core suite (including the D-Bus round-trip tests) needs no display.
+      - name: Run tests
+        run: .venv/bin/python -m pytest -v
+
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Validate metadata
+        run: uvx twine check dist/*
