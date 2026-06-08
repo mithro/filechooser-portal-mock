@@ -2,6 +2,7 @@
 """Tests for the command-line interface and argument handling."""
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 
@@ -27,7 +28,9 @@ def test_help_runs_without_a_desktop_stack():
 def test_version_reports_package_version():
     result = _run("--version")
     assert result.returncode == 0
-    assert result.stdout.strip().endswith("0.1")
+    out = result.stdout.strip()
+    # Version is derived from git (e.g. "0.1" or "0.1.post3"); don't hard-code it.
+    assert re.match(r"filechooser-portal \d+\.\d", out), out
 
 
 def test_requires_an_answer_mode():

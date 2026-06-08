@@ -175,6 +175,14 @@ Response codes follow the portal spec: `0` success, `1` cancelled, `2` ended.
   the Python API for dynamic behavior.
 - Implements the FileChooser portal, not the entire portal surface.
 
+## Versioning and releases
+
+Versions are derived from git via [hatch-vcs](https://github.com/ofek/hatch-vcs)
+(`git describe`). Every push to `main` is automatically published to PyPI as a
+**post-release** (e.g. `0.1.post3` for the third commit after `v0.1`), so
+`pip install filechooser-portal-mock` always installs the latest `main` build.
+Pushing a `vX.Y` tag publishes a clean release (e.g. `0.1`).
+
 ## Development
 
 ```bash

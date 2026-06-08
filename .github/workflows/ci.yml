@@ -1,8 +1,7 @@
 name: CI
 
+# Validates pull requests. Pushes to main are tested + published by release.yml.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 permissions:
@@ -18,10 +17,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # hatch-vcs needs tags to compute the version
 
       # PyGObject/pydbus bind to system GLib. Use the distro packages rather
-      # than rebuilding them from source (ubuntu-latest lacks the newer
-      # girepository-2.0 dev headers). dbus provides dbus-daemon for the tests.
+      # than rebuilding them from source. dbus provides dbus-daemon for tests.
       - name: Install system D-Bus / GLib stack
         run: |
           sudo apt-get update
@@ -39,7 +39,6 @@ jobs:
           uv pip install --no-deps -e .
           uv pip install pytest
 
-      # The core suite (including the D-Bus round-trip tests) needs no display.
       - name: Run tests
         run: .venv/bin/python -m pytest -v
 
@@ -48,6 +47,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install uv
         uses: astral-sh/setup-uv@v5
       - name: Build sdist and wheel

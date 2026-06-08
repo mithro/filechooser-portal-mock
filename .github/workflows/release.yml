@@ -1,26 +1,58 @@
 name: Release
 
-# Publishes to PyPI when a version tag (e.g. v0.1) is pushed.
+# Publishes to PyPI on every push to main and on version tags.
 #
-# Uses PyPI Trusted Publishing (OIDC) -- no API token is stored. Before the
-# first release, configure a Trusted Publisher on PyPI for this project:
-#   Project: filechooser-portal-mock
-#   Owner: mithro   Repository: filechooser-portal-mock
-#   Workflow: release.yml   Environment: pypi
+# The version comes from git via hatch-vcs (git describe):
+#   - a commit N past the latest tag  -> post-release, e.g. 0.1.post3
+#   - a commit exactly on a vX.Y tag  -> clean release, e.g. 0.1
+# The +<hash> local segment is stripped so PyPI accepts the version, and every
+# commit yields a unique, monotonically increasing version.
+#
+# Uses PyPI Trusted Publishing (OIDC) -- no API token is stored. A Trusted
+# Publisher must be configured on PyPI:
+#   Project: filechooser-portal-mock   Owner: mithro
+#   Repository: filechooser-portal-mock   Workflow: release.yml   Environment: pypi
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build distributions
+  test:
+    name: Test (headless)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install system D-Bus / GLib stack
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            dbus python3-gi python3-pydbus gir1.2-glib-2.0
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+      - name: Create venv using the system PyGObject/pydbus
+        run: uv venv --system-site-packages --python python3
+      - name: Install the package and pytest
+        run: |
+          uv pip install --no-deps -e .
+          uv pip install pytest
+      - name: Run tests
+        run: .venv/bin/python -m pytest -v
+
+  build:
+    name: Build distributions
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # hatch-vcs needs full history + tags
       - name: Install uv
         uses: astral-sh/setup-uv@v5
       - name: Build sdist and wheel
@@ -50,3 +82,6 @@ jobs:
           path: dist/
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # Tolerate re-runs / a version already uploaded (idempotent).
+          skip-existing: true

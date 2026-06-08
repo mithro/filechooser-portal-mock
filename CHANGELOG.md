@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 two-part `MAJOR.MINOR` scheme, matching the project's `vXX.ZZZ` git tags.
 
 ## [Unreleased]
+### Changed
+- Versioning is now derived from git via hatch-vcs (`git describe`). Every push
+  to `main` is published to PyPI as a post-release (e.g. `0.1.post3`); `vX.Y`
+  tags publish clean releases.
 
 ## [0.1] - 2026-06-08
 ### Added

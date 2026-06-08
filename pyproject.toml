@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
@@ -66,7 +66,14 @@ filechooser-portal = "filechooser_portal.cli:main"
 filechooser_portal = "filechooser_portal.pytest_plugin"
 
 [tool.hatch.version]
-path = "src/filechooser_portal/__init__.py"
+source = "vcs"
+
+# Derive the version from git (git describe). Every commit past a tag becomes a
+# post-release (0.1.post3); `no-local-version` strips the +<hash> segment that
+# PyPI refuses to accept.
+[tool.hatch.version.raw-options]
+version_scheme = "post-release"
+local_scheme = "no-local-version"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/filechooser_portal"]
