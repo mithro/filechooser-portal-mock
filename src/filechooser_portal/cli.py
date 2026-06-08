@@ -151,8 +151,12 @@ def main(argv=None):
 
     def on_ready():
         if args.ready_fd is not None:
-            with contextlib.suppress(OSError):
+            try:
                 os.write(args.ready_fd, b"READY\n")
+                os.close(args.ready_fd)
+            except OSError:
+                log.warning("failed to signal readiness on fd %d",
+                            args.ready_fd, exc_info=True)
         print(READY_SENTINEL, flush=True)
 
     with contextlib.ExitStack() as stack:

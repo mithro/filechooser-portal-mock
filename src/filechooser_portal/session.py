@@ -36,6 +36,9 @@ def start_dbus_session():
         text=True,
     )
     address = proc.stdout.readline().strip()
+    # We only need the address line; close our read end so the daemon can never
+    # block on a full stdout pipe later in its life.
+    proc.stdout.close()
     if not address:
         proc.kill()
         proc.wait()

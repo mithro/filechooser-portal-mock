@@ -12,6 +12,7 @@ method replies, whereas pydbus works reliably. See ``docs/protocol.md``.
 """
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 from typing import Callable, Union
@@ -81,19 +82,22 @@ class _Request:
     # pydbus wires a class-attribute signal to the object's D-Bus signal.
     Response = _dbus_signal()
 
-    def __init__(self, path, response, delay_ms):
+    def __init__(self, path, response, delay_ms, on_done=None):
         self.path = path
         self._response = response
         self._delay_ms = delay_ms
+        self._on_done = on_done
+        self._registration = None
 
     def Close(self):  # noqa: N802 - D-Bus method name
         """Client requested cancellation; nothing to clean up in the mock."""
         log.debug("Request.Close() on %s", self.path)
 
-    def schedule(self):
-        """Arrange for the Response signal to be emitted after the delay."""
+    def activate(self, registration):
+        """Record the bus registration and schedule the delayed Response."""
         from gi.repository import GLib
 
+        self._registration = registration
         GLib.timeout_add(self._delay_ms, self._emit)
 
     def _emit(self):
@@ -111,6 +115,17 @@ class _Request:
                      self._response.code, list(self._response.uris))
         except Exception:
             log.exception("failed to emit Response on %s", self.path)
+        finally:
+            # Unregister this request's object and drop our reference, so a
+            # long-running portal does not leak a D-Bus registration and a
+            # signal subscription for every dialog it serves.
+            if self._registration is not None:
+                with contextlib.suppress(Exception):
+                    self._registration.unregister()
+                self._registration = None
+            if self._on_done is not None:
+                with contextlib.suppress(Exception):
+                    self._on_done(self)
         return GLib.SOURCE_REMOVE
 
 
@@ -181,13 +196,14 @@ class FileChooserPortal:
         except Exception:
             log.exception("answer hook failed; responding with error")
             response = Response.error()
-        request = _Request(handle, response, self._delay_ms)
-        self._requests.append(request)
         if self._bus is None:
             log.error("portal not bound to a bus; cannot emit Response")
             return handle
-        self._bus.register_object(handle, request, None)
-        request.schedule()
+        request = _Request(handle, response, self._delay_ms,
+                           on_done=self._requests.remove)
+        self._requests.append(request)
+        registration = self._bus.register_object(handle, request, None)
+        request.activate(registration)
         return handle
 
     @property
@@ -197,6 +213,13 @@ class FileChooserPortal:
 
     # -- D-Bus: Settings ----------------------------------------------------
     def Read(self, namespace, key):  # noqa: N802
+        """Return a Settings value.
+
+        Only ``org.freedesktop.appearance`` ``color-scheme`` is meaningful; any
+        other key returns ``uint32 0``. A real portal raises NotFound for
+        unknown keys, but returning 0 is enough for the probes applications make
+        during portal-availability checks.
+        """
         from gi.repository import GLib
 
         log.debug("Settings.Read(%s, %s)", namespace, key)

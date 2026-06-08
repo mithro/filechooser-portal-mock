@@ -6,8 +6,6 @@ over a private bus. They need no X display and no browser.
 """
 from __future__ import annotations
 
-import os
-
 import pytest
 
 from filechooser_portal import serve
@@ -22,12 +20,7 @@ def _roundtrip(bus_address, method="OpenFile", timeout_ms=6000):
     import pydbus
     from gi.repository import GLib
 
-    try:
-        bus = pydbus.connect(bus_address)
-    except Exception:
-        os.environ["DBUS_SESSION_BUS_ADDRESS"] = bus_address
-        bus = pydbus.SessionBus()
-
+    bus = pydbus.connect(bus_address)
     proxy = bus.get(BUS_NAME, OBJECT_PATH)
     handle = getattr(proxy, method)("", "Select", {})
 
@@ -43,6 +36,10 @@ def _roundtrip(bus_address, method="OpenFile", timeout_ms=6000):
     request.Response.connect(on_response)
     GLib.timeout_add(timeout_ms, loop.quit)  # safety net so we never hang
     loop.run()
+    if "code" not in captured:
+        raise TimeoutError(
+            f"no Response received within {timeout_ms}ms; the portal may have crashed"
+        )
     return captured
 
 
@@ -86,3 +83,16 @@ def test_error_reports_code_two():
         result = _roundtrip(portal.bus_address, "OpenFile")
     assert result.get("code") == 2
     assert result.get("uris") == []
+
+
+def test_repeated_requests_on_one_portal(tmp_path):
+    # A single long-lived portal must answer many dialogs correctly. This also
+    # guards the per-request register/unregister cleanup: if unregistering a
+    # finished request broke the bus, later requests would fail.
+    target = tmp_path / "extension"
+    target.mkdir()
+    with serve(str(target), response_delay_ms=300) as portal:
+        for _ in range(3):
+            result = _roundtrip(portal.bus_address, "OpenFile")
+            assert result.get("code") == 0
+            assert result.get("uris") == [target.as_uri()]

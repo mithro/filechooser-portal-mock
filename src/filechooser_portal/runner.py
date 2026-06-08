@@ -73,7 +73,8 @@ def run_portal(portal, *, bus_address=None, on_ready=None):
                 try:
                     on_ready()
                 except Exception:
-                    log.exception("on_ready callback failed")
+                    log.exception("on_ready callback failed; stopping portal")
+                    loop.quit()
             return GLib.SOURCE_REMOVE
         return GLib.SOURCE_CONTINUE
 
@@ -143,7 +144,10 @@ def serve(*paths, cancel=False, error=False, bus_address=None, isolated=None,
         args += ["--response-delay-ms", str(response_delay_ms)]
 
     with contextlib.ExitStack() as stack:
-        if bus_address is None:
+        if bus_address is not None:
+            if isolated is True:
+                raise ValueError("isolated=True conflicts with an explicit bus_address")
+        else:
             if isolated is False:
                 raise ValueError("isolated=False requires an explicit bus_address")
             bus_address = stack.enter_context(isolated_dbus_session())
@@ -179,11 +183,16 @@ def _wait_for_ready(proc, timeout):
 
 
 def _terminate(proc):
-    if proc.poll() is not None:
-        return
-    proc.terminate()
     try:
-        proc.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.wait()
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+    finally:
+        # Close the stdout pipe deterministically rather than relying on GC.
+        if proc.stdout is not None:
+            with contextlib.suppress(Exception):
+                proc.stdout.close()
