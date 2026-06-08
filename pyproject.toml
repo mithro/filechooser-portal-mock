@@ -1,0 +1,87 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "filechooser-portal-mock"
+dynamic = ["version"]
+description = "Mock xdg-desktop-portal FileChooser D-Bus service for automating native file dialogs in headless/CI GUI and browser tests."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Tim Ansell", email = "me@mith.ro" }]
+keywords = [
+    "dbus",
+    "xdg-desktop-portal",
+    "portal",
+    "filechooser",
+    "file-dialog",
+    "testing",
+    "selenium",
+    "playwright",
+    "chrome",
+    "chromium",
+    "headless",
+    "ci",
+    "mock",
+    "test-double",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: X11 Applications",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Desktop Environment",
+    "Framework :: Pytest",
+]
+dependencies = [
+    "pygobject>=3.42",
+    "pydbus>=0.6.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7.0"]
+examples = ["selenium>=4.0"]
+
+[project.urls]
+Homepage = "https://github.com/mithro/filechooser-portal-mock"
+Repository = "https://github.com/mithro/filechooser-portal-mock"
+Issues = "https://github.com/mithro/filechooser-portal-mock/issues"
+Changelog = "https://github.com/mithro/filechooser-portal-mock/blob/main/CHANGELOG.md"
+
+[project.scripts]
+filechooser-portal = "filechooser_portal.cli:main"
+
+[project.entry-points.pytest11]
+filechooser_portal = "filechooser_portal.pytest_plugin"
+
+[tool.hatch.version]
+path = "src/filechooser_portal/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/filechooser_portal"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src",
+    "tests",
+    "docs",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
